@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TradeSignal AI | Advanced Market Analysis Bot</title>
+  <meta name="description" content="Professional AI-powered trading signal bot that analyzes market movements and generates precise trade entry points, stop loss, and take profit levels."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <!-- Animated background canvas -->
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M4 20L9 14L13 17L19 9L24 12" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="12" r="2" fill="#00ff88"/>
+            <circle cx="19" cy="9" r="2" fill="#00d4ff"/>
+            <circle cx="9" cy="14" r="2" fill="#00ff88"/>
+          </svg>
+        </div>
+        <span class="logo-text">TradeSignal<span class="logo-accent">AI</span></span>
+      </div>
+      <div class="status-badge" id="connectionStatus">
+        <span class="status-dot"></span>
+        <span>LIVE</span>
+      </div>
+    </div>
+    <div class="header-center">
+      <div class="market-ticker" id="marketTicker"></div>
+    </div>
+    <div class="header-right">
+      <button class="btn-icon" id="settingsBtn" title="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button class="btn-primary" id="scanMarketsBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Scan Markets
+      </button>
+      <div class="time-display" id="timeDisplay"></div>
+    </div>
+  </header>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Bot Configuration</h2>
+        <button class="modal-close" id="closeSettings">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <label>API Key (Alpha Vantage - Free)</label>
+          <input type="text" id="apiKeyInput" placeholder="Enter your free API key from alphavantage.co" />
+          <small><a href="https://www.alphavantage.co/support/#api-key" target="_blank">Get free API key →</a></small>
+        </div>
+        <div class="setting-group">
+          <label>Risk Per Trade (%)</label>
+          <input type="number" id="riskInput" value="2" min="0.5" max="10" step="0.5"/>
+        </div>
+        <div class="setting-group">
+          <label>Default Timeframe</label>
+          <select id="timeframeSelect">
+            <option value="1min">1 Minute</option>
+            <option value="5min">5 Minutes</option>
+            <option value="15min" selected>15 Minutes</option>
+            <option value="60min">1 Hour</option>
+            <option value="daily">Daily</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label>Signal Strength Threshold</label>
+          <input type="range" id="strengthThreshold" value="65" min="50" max="90" step="5"/>
+          <span id="thresholdValue">65%</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="saveSettings">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <main class="dashboard">
+    <!-- Left Sidebar: Symbol Selector + Signal List -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <h3 class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Market Watchlist
+        </h3>
+        <div class="search-box">
+          <input type="text" id="symbolSearch" placeholder="Search symbol (e.g. AAPL)..." autocomplete="off"/>
+          <button id="addSymbolBtn" class="btn-sm">Add</button>
+        </div>
+        <div class="asset-tabs">
+          <button class="tab-btn active" data-type="crypto">Crypto</button>
+          <button class="tab-btn" data-type="forex">Forex</button>
+          <button class="tab-btn" data-type="stocks">Stocks</button>
+        </div>
+        <div class="symbol-list" id="symbolList"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3 class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Active Signals
+        </h3>
+        <div class="signal-filters">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="buy">BUY</button>
+          <button class="filter-btn" data-filter="sell">SELL</button>
+        </div>
+        <div class="signals-list" id="signalsList"></div>
+      </div>
+    </aside>
+
+    <!-- Center: Chart + Analysis -->
+    <section class="chart-section">
+      <div class="chart-header">
+        <div class="chart-symbol-info" id="chartSymbolInfo">
+          <div class="symbol-name" id="activeSymbolName">BTC/USDT</div>
+          <div class="symbol-price" id="activeSymbolPrice">--</div>
+          <div class="symbol-change" id="activeSymbolChange">--</div>
+        </div>
+        <div class="chart-controls">
+          <div class="timeframe-btns">
+            <button class="tf-btn" data-tf="1m">1m</button>
+            <button class="tf-btn" data-tf="5m">5m</button>
+            <button class="tf-btn active" data-tf="15m">15m</button>
+            <button class="tf-btn" data-tf="1h">1h</button>
+            <button class="tf-btn" data-tf="4h">4h</button>
+            <button class="tf-btn" data-tf="1d">1D</button>
+          </div>
+          <button class="btn-icon" id="refreshChartBtn" title="Refresh">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Chart Canvas -->
+      <div class="chart-container">
+        <canvas id="mainChart"></canvas>
+        <div class="chart-overlay" id="chartOverlay">
+          <div class="overlay-content">
+            <div class="overlay-icon">📊</div>
+            <p>Select a symbol to view chart & signals</p>
+            <button class="btn-primary" id="loadBTCBtn">Load BTC/USDT</button>
+          </div>
+        </div>
+        <!-- Signal Annotations on chart -->
+        <div class="chart-annotations" id="chartAnnotations"></div>
+      </div>
+
+      <!-- Indicator Panel -->
+      <div class="indicator-panel" id="indicatorPanel">
+        <div class="indicator-row" id="indicatorRow"></div>
+      </div>
+
+      <!-- Signal Card (Big) -->
+      <div class="signal-card-main" id="signalCardMain" style="display:none">
+        <div class="signal-direction" id="signalDirection">
+          <span class="signal-arrow" id="signalArrow"></span>
+          <span class="signal-label" id="signalLabel"></span>
+        </div>
+        <div class="signal-details-grid">
+          <div class="signal-detail-item">
+            <span class="detail-label">Entry Price</span>
+            <span class="detail-value" id="entryPrice">--</span>
+          </div>
+          <div class="signal-detail-item">
+            <span class="detail-label">Stop Loss</span>
+            <span class="detail-value loss" id="stopLoss">--</span>
+          </div>
+          <div class="signal-detail-item">
+            <span class="detail-label">Take Profit 1</span>
+            <span class="detail-value profit" id="takeProfit1">--</span>
+          </div>
+          <div class="signal-detail-item">
+            <span class="detail-label">Take Profit 2</span>
+            <span class="detail-value profit" id="takeProfit2">--</span>
+          </div>
+          <div class="signal-detail-item">
+            <span class="detail-label">Take Profit 3</span>
+            <span class="detail-value profit" id="takeProfit3">--</span>
+          </div>
+          <div class="signal-detail-item">
+            <span class="detail-label">Risk/Reward</span>
+            <span class="detail-value accent" id="riskReward">--</span>
+          </div>
+          <div class="signal-detail-item">
+            <span class="detail-label">Signal Strength</span>
+            <div class="strength-bar-container">
+              <div class="strength-bar" id="strengthBar"></div>
+              <span class="strength-val" id="strengthVal">--</span>
+            </div>
+          </div>
+          <div class="signal-detail-item">
+            <span class="detail-label">Position Size</span>
+            <span class="detail-value" id="positionSize">--</span>
+          </div>
+        </div>
+        <div class="signal-reasons" id="signalReasons"></div>
+        <div class="signal-actions">
+          <button class="btn-alert" id="setAlertBtn">🔔 Set Alert</button>
+          <button class="btn-copy" id="copySignalBtn">📋 Copy Signal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Indicators + Stats -->
+    <aside class="right-panel">
+      <!-- Live Analysis -->
+      <div class="panel-section">
+        <h3 class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Technical Indicators
+        </h3>
+        <div class="indicators-grid" id="technicalIndicators">
+          <div class="indicator-item" id="ind-rsi">
+            <span class="ind-name">RSI (14)</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">NEUTRAL</span>
+          </div>
+          <div class="indicator-item" id="ind-macd">
+            <span class="ind-name">MACD</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">NEUTRAL</span>
+          </div>
+          <div class="indicator-item" id="ind-ma20">
+            <span class="ind-name">MA (20)</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">NEUTRAL</span>
+          </div>
+          <div class="indicator-item" id="ind-ma50">
+            <span class="ind-name">MA (50)</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">NEUTRAL</span>
+          </div>
+          <div class="indicator-item" id="ind-bb">
+            <span class="ind-name">Bollinger Bands</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">NEUTRAL</span>
+          </div>
+          <div class="indicator-item" id="ind-stoch">
+            <span class="ind-name">Stochastic</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">NEUTRAL</span>
+          </div>
+          <div class="indicator-item" id="ind-atr">
+            <span class="ind-name">ATR (14)</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">VOLATILITY</span>
+          </div>
+          <div class="indicator-item" id="ind-volume">
+            <span class="ind-name">Volume</span>
+            <span class="ind-value">--</span>
+            <span class="ind-signal neutral">NEUTRAL</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Market Sentiment Gauge -->
+      <div class="panel-section">
+        <h3 class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 2a10 10 0 0 0-10 10"/><line x1="12" y1="2" x2="12" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
+          Market Sentiment
+        </h3>
+        <div class="sentiment-gauge-container">
+          <canvas id="sentimentGauge" width="200" height="110"></canvas>
+          <div class="gauge-label" id="gaugeLabel">Analyzing...</div>
+          <div class="gauge-score" id="gaugeScore">--</div>
+        </div>
+        <div class="sentiment-breakdown" id="sentimentBreakdown">
+          <div class="sb-item">
+            <span>Bullish Signals</span>
+            <span class="sb-count bullish" id="bullishCount">0</span>
+          </div>
+          <div class="sb-item">
+            <span>Bearish Signals</span>
+            <span class="sb-count bearish" id="bearishCount">0</span>
+          </div>
+          <div class="sb-item">
+            <span>Neutral Signals</span>
+            <span class="sb-count neutral" id="neutralCount">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Support & Resistance -->
+      <div class="panel-section">
+        <h3 class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18"/><path d="M3 21h18"/></svg>
+          Support & Resistance
+        </h3>
+        <div class="sr-levels" id="srLevels">
+          <div class="sr-placeholder">Select a symbol to view key levels</div>
+        </div>
+      </div>
+
+      <!-- Bot Statistics -->
+      <div class="panel-section">
+        <h3 class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Bot Statistics
+        </h3>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value" id="statAccuracy">87.3%</div>
+            <div class="stat-label">Accuracy</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="statSignals">1,247</div>
+            <div class="stat-label">Signals Generated</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value profit-text" id="statWinRate">+68.2%</div>
+            <div class="stat-label">Win Rate</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value accent-text" id="statAvgRR">1:2.8</div>
+            <div class="stat-label">Avg Risk:Reward</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Alert Modal -->
+  <div class="modal-overlay" id="alertModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>🔔 Set Price Alert</h2>
+        <button class="modal-close" id="closeAlert">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <label>Alert Price</label>
+          <input type="number" id="alertPrice" step="0.01" placeholder="Enter target price"/>
+        </div>
+        <div class="setting-group">
+          <label>Alert Type</label>
+          <select id="alertType">
+            <option value="above">Price Above</option>
+            <option value="below">Price Below</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="confirmAlert">Set Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Analysis Log -->
+  <div class="analysis-log" id="analysisLog">
+    <div class="log-header">
+      <span>🤖 Bot Activity Log</span>
+      <button id="toggleLog">▼</button>
+    </div>
+    <div class="log-body" id="logBody"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
